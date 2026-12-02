@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>QazTwin Lite — цифровой двойник предприятия</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/vendor/chart.umd.js"></script><!-- Chart.js 4.4.1, MIT; local copy: works offline -->
+
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">◆</span>
+      <div>
+        <div class="brand-name">QazTwin Lite</div>
+        <div class="brand-sub">цифровой двойник без дорогого оборудования</div>
+      </div>
+    </div>
+    <div class="company">
+      <label for="entSelect">Предприятие</label>
+      <select id="entSelect"></select>
+      <button class="btn ghost" id="btnNewEnt" title="Создать новое предприятие">＋ Новое</button>
+      <button class="btn ghost" id="btnResetDemo" title="Заново загрузить эталонные предприятия из дата-пака">↺ Эталон</button>
+    </div>
+    <div class="live-pill" id="livePill" title="Состояние Pro-потока">Lite · ручной ввод</div>
+    <div class="account" id="account"></div>
+  </header>
+
+  <nav class="tabs" id="tabs">
+    <button data-tab="overview" class="active">Обзор</button>
+    <button data-tab="profile">Профиль</button>
+    <button data-tab="chain">Цепочка</button>
+    <button data-tab="data">Данные</button>
+    <button data-tab="analysis">Анализ и советник</button>
+    <button data-tab="whatif">Что если?</button>
+    <button data-tab="live">Pro · Live</button>
+  </nav>
+
+  <main id="view"><div class="loading">Загрузка…</div></main>
+
+  <div id="toasts"></div>
+
+  <dialog id="dlgNew">
+    <form method="dialog" id="formNew">
+      <h3>Новое предприятие</h3>
+      <label>Название<input name="name" required minlength="2" placeholder="ТОО «Моё производство»"></label>
+      <label>Отрасль
+        <select name="industry" id="newIndustry"></select>
+      </label>
+      <p class="muted small">Цепочка заполнится типовыми узлами отрасли — их можно изменить во вкладке «Цепочка».</p>
+      <div class="row end">
+        <button class="btn ghost" value="cancel" formnovalidate>Отмена</button>
+        <button class="btn primary" value="ok">Создать</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+data/store/*.json
+data/store/*.tmp
+data/accounts.json
+data/accounts.tmp
+data/secret.key
+.env

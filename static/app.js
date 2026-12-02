@@ -52,7 +52,9 @@ function toast(msg, kind = "") {
   const el = document.createElement("div");
   el.className = `toast ${kind}`;
   el.textContent = msg;
-  $("#toasts").appendChild(el);
+  const box = $("#toasts");
+  box.appendChild(el);
+  while (box.children.length > 3) box.firstElementChild.remove(); // never cover the screen
   setTimeout(() => el.remove(), kind === "alarm" ? 7000 : 4500);
 }
 
@@ -69,6 +71,22 @@ function chart(id, cfg) {
   return S.charts[id];
 }
 
+/* design tokens (design/MASTER.md) shared with Chart.js */
+const tok = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+const C = {};
+function chartTheme() {
+  Object.assign(C, { accent: tok("--accent"), ok: tok("--ok"), warn: tok("--warn"), bad: tok("--bad"),
+    neutral: tok("--neutral"), ink: tok("--ink"), ink2: tok("--ink-2"), line: tok("--line"),
+    accentBar: "rgba(45, 212, 191, .28)" });
+  if (!window.Chart) return;
+  Chart.defaults.color = C.ink2;
+  Chart.defaults.borderColor = C.line;
+  Chart.defaults.font.family = tok("--font") || "system-ui";
+  Chart.defaults.plugins.legend.labels.boxWidth = 12;
+  Object.assign(Chart.defaults.plugins.tooltip, { backgroundColor: tok("--surface-3"), borderColor: tok("--line-strong"),
+    borderWidth: 1, titleColor: C.ink, bodyColor: C.ink });
+}
+
 const getPath = (obj, path) => path.split(".").reduce((o, k) => (o == null ? undefined : o[k]), obj);
 function setPath(obj, path, val) {
   const ks = path.split(".");
@@ -80,6 +98,7 @@ function setPath(obj, path, val) {
 /* ------------------------------------------------------------------ boot */
 
 async function init() {
+  chartTheme();
   S.meta = await api("/api/meta");
   $("#newIndustry").innerHTML = Object.entries(S.meta.industries).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join("");
   $$("#tabs button").forEach((b) => { b.onclick = () => switchTab(b.dataset.tab); });
@@ -346,7 +365,7 @@ function renderOverview(v) {
       ${ref ? `<div><span class="badge">${ref.passed ? "✓ Совпадает с эталоном (лист 5, допуск ±5%)" : "✗ Есть расхождение с эталоном"}</span>
         <div class="small muted" style="margin-top:6px">двойник: ${kzt(refTotal?.ours)} · эталон: ${kzt(refTotal?.reference)}</div></div>` : ""}
       ${an.plan_economics && e && e.ok ? `<div><div class="muted small">План оптимизации добавит</div>
-        <div style="font-size:24px;font-weight:800">${signed(an.plan_economics.profit - e.profit, kzt)}/мес</div>
+        <div class="gain">${signed(an.plan_economics.profit - e.profit, kzt)}/мес</div>
         <div class="muted small">к прибыли (сценарий в «Что если?»)</div></div>` : ""}
     </div>
     <div class="grid g6 section">
@@ -376,10 +395,10 @@ function drawDaily(id) {
   if (!d.length) return;
   const norm = S.ent.product.defect_norm;
   const hasDefect = d.some((x) => x.defect);
-  const datasets = [{ type: "bar", label: `Выпуск, ${S.an.enterprise.unit}`, data: d.map((x) => x.output), backgroundColor: "rgba(47,111,208,.25)", yAxisID: "y" }];
+  const datasets = [{ type: "bar", label: `Выпуск, ${S.an.enterprise.unit}`, data: d.map((x) => x.output), backgroundColor: C.accentBar, yAxisID: "y" }];
   if (hasDefect) {
-    datasets.push({ type: "line", label: "Доля брака, %", data: d.map((x) => (x.output ? (x.defect / x.output) * 100 : null)), borderColor: "#c0352b", backgroundColor: "#c0352b", yAxisID: "y1", tension: 0.2, pointRadius: 2 });
-    if (norm != null) datasets.push({ type: "line", label: "Норма брака", data: d.map(() => norm * 100), borderColor: "#18864b", borderDash: [6, 4], pointRadius: 0, yAxisID: "y1" });
+    datasets.push({ type: "line", label: "Доля брака, %", data: d.map((x) => (x.output ? (x.defect / x.output) * 100 : null)), borderColor: C.bad, backgroundColor: C.bad, yAxisID: "y1", tension: 0.2, pointRadius: 2 });
+    if (norm != null) datasets.push({ type: "line", label: "Норма брака", data: d.map(() => norm * 100), borderColor: C.ok, borderDash: [6, 4], pointRadius: 0, yAxisID: "y1" });
   }
   chart(id, {
     data: { labels: d.map((x) => x.date.slice(5)), datasets },
@@ -797,7 +816,7 @@ function renderAnalysis(v) {
   chart("chUtil", {
     type: "bar",
     data: { labels: nodes.map((n) => `#${n.index} ${n.name}`), datasets: [{ label: "Загрузка, %", data: nodes.map((n) => n.utilization * 100),
-      backgroundColor: nodes.map((n) => (n.is_bottleneck ? "#e39a1b" : "#2f6fd0")) }] },
+      backgroundColor: nodes.map((n) => (n.is_bottleneck ? C.warn : C.accent)) }] },
     options: { indexAxis: "y", maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { min: 0, max: 100 } } },
   });
 }
@@ -933,9 +952,9 @@ function drawWhatIf(r) {
   const cfgCurve = {
     type: "line",
     data: { labels: curve.map((c) => nf(c.volume)), datasets: [
-      { label: "Прибыль, млн ₸", data: curve.map((c) => c.profit / 1e6), borderColor: "#2f6fd0", pointRadius: 0, tension: 0.1 },
-      { label: "Выручка, млн ₸", data: curve.map((c) => c.revenue / 1e6), borderColor: "#18864b", pointRadius: 0, borderDash: [4, 3] },
-      { label: "Затраты, млн ₸", data: curve.map((c) => c.cost / 1e6), borderColor: "#c0352b", pointRadius: 0, borderDash: [4, 3] },
+      { label: "Прибыль, млн ₸", data: curve.map((c) => c.profit / 1e6), borderColor: C.accent, backgroundColor: C.accent, pointRadius: 0, tension: 0.1, borderWidth: 2.5 },
+      { label: "Выручка, млн ₸", data: curve.map((c) => c.revenue / 1e6), borderColor: C.ok, backgroundColor: C.ok, pointRadius: 0, borderDash: [4, 3] },
+      { label: "Затраты, млн ₸", data: curve.map((c) => c.cost / 1e6), borderColor: C.bad, backgroundColor: C.bad, pointRadius: 0, borderDash: [4, 3] },
     ] },
     options: { maintainAspectRatio: false, animation: false, interaction: { mode: "index", intersect: false },
       plugins: { subtitle: { display: true, text: `Безубыточность: ${be != null ? nf(be) + " " + unit + "/мес" : "—"} · текущий заказ: ${nf(S.wi.params.volume)} ${unit}` } },
@@ -946,8 +965,8 @@ function drawWhatIf(r) {
   const cfgCost = {
     type: "bar",
     data: { labels: ["Сырьё", "Электроэнергия", "ФОТ", "Прочие пост.", "Прибыль"], datasets: [
-      { label: "Сейчас", data: [...costs(base.costs), base.profit / 1e6], backgroundColor: "#9db7e0" },
-      { label: "Сценарий", data: [...costs(r.costs), r.profit / 1e6], backgroundColor: "#2f6fd0" },
+      { label: "Сейчас", data: [...costs(base.costs), base.profit / 1e6], backgroundColor: C.neutral },
+      { label: "Сценарий", data: [...costs(r.costs), r.profit / 1e6], backgroundColor: C.accent },
     ] },
     options: { maintainAspectRatio: false, animation: false, scales: { y: { title: { display: true, text: "млн ₸/мес" } } } },
   };
@@ -1086,8 +1105,8 @@ function updateLiveView(first = false) {
       </div></div>`;
   $("#liveNodeTitle").textContent = nd ? `Телеметрия: ${node ? node.name : nodeId}` : "Телеметрия";
   const last = nd && nd.last ? nd.last.metrics : {};
-  const bad = new Set(nd && nd.last ? nd.last.alarms : []);
-  $("#liveTiles").innerHTML = Object.keys(last).length ? Object.entries(last).map(([k, val]) => `<div class="metric-tile ${bad.has(k) ? "bad" : ""}">
+  const sev = Object.fromEntries((active || []).map((a) => [a.metric, a.severity === "warning" ? "warn" : "bad"]));
+  $("#liveTiles").innerHTML = Object.keys(last).length ? Object.entries(last).map(([k, val]) => `<div class="metric-tile ${sev[k] || ""}">
       <div class="small muted">${esc(({ temperature_c: "Температура, °C", vibration_mm_s: "Вибрация, мм/с", throughput_per_hour: "Темп, ед./ч", power_kw: "Мощность, кВт",
         motohours_total: "Моточасы", defect_rate_pct: "Брак, %", ppe_violations: "Нарушения СИЗ", idle_seconds: "Простой, с", people_in_zone: "Людей в зоне" })[k] || k)}</div>
       <div class="v">${nf(val, 2)}</div></div>`).join("") : '<p class="muted">Данных пока нет.</p>';
@@ -1116,8 +1135,8 @@ function updateLiveView(first = false) {
     const [k, label, thKey] = spec;
     const labels = hist.map((p) => (p.ts || "").slice(11, 19));
     const data = hist.map((p) => p.metrics[k] ?? null);
-    const datasets = [{ label, data, borderColor: "#2f6fd0", backgroundColor: "#2f6fd0", pointRadius: 2, tension: 0.2 }];
-    if (thKey && th[thKey] != null) datasets.push({ label: `порог ${th[thKey]}`, data: hist.map(() => th[thKey]), borderColor: "#c0352b", borderDash: [6, 4], pointRadius: 0 });
+    const datasets = [{ label, data, borderColor: C.accent, backgroundColor: C.accent, pointRadius: 2, tension: 0.2 }];
+    if (thKey && th[thKey] != null) datasets.push({ label: `порог ${th[thKey]}`, data: hist.map(() => th[thKey]), borderColor: C.bad, backgroundColor: C.bad, borderDash: [6, 4], pointRadius: 0 });
     if (S.charts[id] && !first) {
       S.charts[id].data.labels = labels;
       S.charts[id].data.datasets = datasets;

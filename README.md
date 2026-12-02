@@ -131,6 +131,7 @@ qaztwin-lite/
 │   │   └── reference.py    сверка с листом 5
 │   └── ai/                 LLM-слой: схемы, контекст советника, точка подключения Claude
 ├── static/                 SPA: index.html, app.js, style.css; vendor/chart.umd.js (Chart.js 4.4.1)
+├── design/MASTER.md        дизайн-система «Тёмная диспетчерская»: токены, контраст WCAG, правила
 ├── data/                   дата-пак, паспорта, бенчмарки, эмулятор
 └── tests/test_core.py
 ```

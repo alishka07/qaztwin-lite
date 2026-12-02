@@ -77,7 +77,7 @@ const C = {};
 function chartTheme() {
   Object.assign(C, { accent: tok("--accent"), ok: tok("--ok"), warn: tok("--warn"), bad: tok("--bad"),
     neutral: tok("--neutral"), ink: tok("--ink"), ink2: tok("--ink-2"), line: tok("--line"),
-    accentBar: "rgba(45, 212, 191, .28)" });
+    accentBar: "rgba(244, 244, 245, .22)" });
   if (!window.Chart) return;
   Chart.defaults.color = C.ink2;
   Chart.defaults.borderColor = C.line;
@@ -123,7 +123,7 @@ function showLogin(message = "") {
   document.body.classList.add("logged-out");
   const m = S.meta || {};
   $("#view").innerHTML = `
-    <div class="auth-hero"><h1>Цифровой двойник производства за 15 минут</h1>
+    <div class="auth-hero"><div class="auth-brand">qaztwin <span>lite</span></div><h1>Цифровой двойник производства за 15 минут</h1>
       <p>Без датчиков и SCADA: профиль, цепочка и сменный журнал Excel → потери в ₸, план оптимизации и симулятор «Что если?».
       Когда бизнес растёт — Pro-режим с IoT, камерами и 1С.</p></div>
     ${message ? `<div class="notice" style="max-width:740px;margin:0 auto 14px">${esc(message)}</div>` : ""}
@@ -224,6 +224,8 @@ function switchTab(t) {
 function render() {
   destroyCharts();
   $$("#tabs button").forEach((b) => b.classList.toggle("active", b.dataset.tab === S.tab));
+  const active = $(`#tabs button[data-tab="${S.tab}"]`);
+  $("#pageTitle").textContent = active ? active.textContent : "";
   const v = $("#view");
   if (!S.ent) {
     v.innerHTML = `<div class="card empty"><h2>В аккаунте пока нет предприятий</h2>
@@ -890,7 +892,7 @@ function renderWhatIf(v) {
       <div>
         <div class="grid g3" id="wiKpis"></div>
         <div id="wiWarn"></div>
-        <div class="grid g2 section">
+        <div class="grid g2 section" id="wiCharts">
           <div class="card"><h3>Прибыль в зависимости от объёма</h3><div class="chart-box"><canvas id="chCurve"></canvas></div></div>
           <div class="card"><h3>Структура затрат: сейчас vs сценарий</h3><div class="chart-box"><canvas id="chCost"></canvas></div></div>
         </div>
